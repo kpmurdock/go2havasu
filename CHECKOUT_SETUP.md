@@ -1,23 +1,15 @@
-# Go2Havasu secure checkout setup
+# Stripe Checkout — preview only
 
-The storefront has a server-side Stripe Checkout Session endpoint at `/api/checkout`. **Checkout is intentionally disabled until the store owner configures Stripe.** Card details are handled on Stripe's hosted checkout, not on Go2Havasu. Product prices are resolved server-side from Stripe Price IDs; the browser cannot choose amounts.
+This branch preserves the current homepage and adds a separate merchandise shop linked from the footer and search. It restores the previous concept products at $29, $27 and $18. Prices are server-owned in `api/checkout.js`, not accepted from the client. No live payments, tax, shipping charges or fulfillment are enabled. The server refuses production and live keys even if accidentally configured.
 
-## Vercel project environment variables
+## Configure Vercel (Preview, scoped to feature/stripe-checkout-test)
+1. In Stripe Dashboard, select a test sandbox. Create a test secret API key (sk_test_...). Never share it in chat or Git.
+2. In Vercel Project Settings > Environment Variables, add `STRIPE_SECRET_KEY` as a sensitive Preview-only variable for this branch. The deployment uses VERCEL_URL / VERCEL_BRANCH_URL from Vercel, not an untrusted Host header.
+3. In Stripe test-mode Workbench > Webhooks, create an endpoint for the stable branch preview URL + /api/stripe-webhook. Select checkout.session.completed and checkout.session.async_payment_succeeded. The preview is protected by Vercel Authentication; use Vercel's automation protection bypass specifically for webhook delivery (Stripe endpoint URL with x-vercel-protection-bypass query parameter). Keep that bypass secret private; do not disable protection globally.
+4. Save the endpoint's whsec_ signing secret as the sensitive Preview-only branch-scoped `STRIPE_WEBHOOK_SECRET` in Vercel. Redeploy the branch preview after configuration.
+5. On the preview shop choose quantities, use Stripe's test card 4242 4242 4242 4242, a future expiration, any test CVC, and fictitious US shipping details. Check the test dashboard for paid session and webhook delivery HTTP 200, and verify cancellation retains the cart. Try declined card 4000 0000 0000 0002. Never use real payment details.
+6. Run `node --test tests/stripe.test.cjs` for mocked API and signed webhook tests.
 
-Configure these in the **Go2Havasu Vercel project** for Preview and (when approved) Production:
+The webhook verifies the exact raw bytes with HMAC-SHA256, timestamp tolerance and constant-time comparison. It ignores unrelated events; paid test sessions are logged without customer data. It deliberately does not ship merchandise, send emails or modify inventory. Repeated deliveries cause no business side effects. Stripe's test dashboard is the order record. A return URL is NOT proof of payment.
 
-- `STRIPE_SECRET_KEY` — your Stripe secret API key (use `sk_test_...` in Preview).
-- `STRIPE_PRICE_CAP` — Stripe Price ID for Classic Havasu Cap.
-- `STRIPE_PRICE_TEE` — Stripe Price ID for Sunset Logo Tee.
-- `STRIPE_PRICE_MUG` — Stripe Price ID for Lake Morning Mug.
-- `CHECKOUT_SITE_URL` — trusted absolute HTTPS origin of the site, without a trailing slash, e.g. the specific Vercel preview URL.
-
-The displayed sample merchandise prices in the HTML are illustrative. Before accepting real payments, align the Stripe Price IDs, product descriptions, sales tax, shipping, returns policy and displayed prices. Set up Stripe tax and shipping collection as needed, and configure a verified Stripe webhook to fulfill orders only after confirmed payment. A success-page redirect alone is **not** proof of payment. Do not place secret keys in GitHub source or frontend files.
-
-## Tourism pages
-
-The navigation includes Things to Do, Boating, Hiking, Events, Dining, Places to Stay, Travel Stories, and Trip Planning. Event listings and booking availability are not live feeds. Replace placeholder content with verified local information and properly licensed photographs before production launch.
-
-## Preview and production
-
-Work is on branch `feature/destination-guides-business-plan`. Keep `go2havasu.com` on its existing production deployment until the preview is reviewed and approved. The approved screenshot is the desktop visual reference at 1672 × 941 pixels.
+Before any production release: approve actual product variants, pricing, inventory, shipping rates, tax, returns/privacy policies and durable idempotent fulfillment keyed by Checkout Session ID. Configure production credentials separately, implement the live-mode release deliberately, and obtain owner approval. Never merge or promote this preview automatically.

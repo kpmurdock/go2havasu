@@ -57,6 +57,7 @@
     { title: "Plan your trip", text: "A simple Lake Havasu day outline", href: "/plan.html" },
     { title: "Blog", text: "Stories and guides, publishing soon", href: "/blog.html" },
     { title: "Things to do", text: "Destination guide", href: "/things-to-do.html" },
+    { title: "Merchandise", text: "Go2Havasu caps, tees and mugs (test store)", href: "/shop.html" },
     { title: "Business plan", text: "Goals, revenue, marketing, and growth", href: "/BUSINESS_PLAN.md" }
   ];
 
